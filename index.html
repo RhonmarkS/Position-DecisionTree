@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RST Killshot Decision Tree</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0b1220;
+  --panel:#0f172a;
+  --card:#1a2436;
+  --card-2:#141d2e;
+  --border:#2a3a52;
+  --border-soft:#1f2c40;
+  --text:#f1f5f9;
+  --muted:#7c8ba3;
+  --muted-2:#5a6b85;
+  --accent:#38bdf8;
+  --accent-dim:rgba(56,189,248,.12);
+  --warn:#f5a524;
+  --warn-dim:rgba(245,165,36,.12);
+  --long:#34d399;
+  --long-dim:rgba(52,211,153,.12);
+  --short:#fb7185;
+  --short-dim:rgba(251,113,133,.12);
+  --wait:#94a3b8;
+  --wait-dim:rgba(148,163,184,.10);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%}
+body{
+  font-family:'Inter',sans-serif;
+  background:
+    radial-gradient(circle at 15% 10%, rgba(56,189,248,.06), transparent 40%),
+    radial-gradient(circle at 85% 90%, rgba(52,211,153,.05), transparent 45%),
+    var(--bg);
+  color:var(--text);
+  padding:10px;
+  height:100vh;
+  overflow:hidden;
+}
+.stage{
+  width:100%;
+  height:100%;
+  display:flex;
+  flex-direction:column;
+  background:var(--panel);
+  border:1px solid var(--border-soft);
+  border-radius:16px;
+  overflow:hidden;
+  box-shadow:0 20px 60px rgba(0,0,0,.5);
+}
+/* ---------- HEADER ---------- */
+.topbar{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:clamp(10px,1.6vw,20px) clamp(16px,2.4vw,28px);
+  border-bottom:1px solid var(--border-soft);
+  background:linear-gradient(180deg, rgba(255,255,255,.02), transparent);
+  flex-shrink:0;
+}
+.brand{display:flex;align-items:baseline;gap:12px}
+.brand h1{
+  font-size:clamp(1.1rem,2vw,1.6rem);
+  font-weight:800;
+  letter-spacing:6px;
+}
+.brand span{
+  font-family:'JetBrains Mono',monospace;
+  font-size:clamp(.6rem,.85vw,.72rem);
+  color:var(--muted);
+  letter-spacing:1px;
+  text-transform:uppercase;
+  border-left:1px solid var(--border);
+  padding-left:12px;
+}
+.legend{display:flex;gap:clamp(10px,1.4vw,18px);align-items:center}
+.legend .item{
+  display:flex;align-items:center;gap:6px;
+  font-family:'JetBrains Mono',monospace;
+  font-size:clamp(.55rem,.75vw,.65rem);
+  color:var(--muted);
+  text-transform:uppercase;letter-spacing:.5px;
+}
+.dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+
+/* ---------- MAIN ---------- */
+.main{
+  flex:1;
+  display:flex;
+  min-height:0;
+}
+.tree-panel{
+  flex:1.62;
+  padding:clamp(8px,1.4vh,24px) clamp(14px,1.8vw,24px);
+  display:flex;
+  flex-direction:column;
+  min-width:0;
+  min-height:0;
+  overflow-y:auto;
+  border-right:1px solid var(--border-soft);
+}
+.panel-label{
+  font-family:'JetBrains Mono',monospace;
+  font-size:clamp(.6rem,.8vw,.68rem);
+  color:var(--muted-2);
+  text-transform:uppercase;
+  letter-spacing:2px;
+  margin-bottom:clamp(8px,1.2vw,14px);
+  display:flex;
+  align-items:center;
+  gap:8px;
+}
+.panel-label::after{content:'';flex:1;height:1px;background:var(--border-soft)}
+
+.tree{
+  flex:1;
+  display:flex;
+  flex-direction:column;
+  gap:clamp(4px,.9vh,10px);
+  min-height:0;
+}
+
+.row{display:flex;gap:clamp(6px,.9vw,10px);align-items:stretch;min-height:0}
+.row.gate{flex:0 0 auto}
+
+.node{
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:10px;
+  padding:clamp(5px,1vh,14px) clamp(10px,1.2vw,16px);
+  position:relative;
+}
+.node .k{
+  font-family:'JetBrains Mono',monospace;
+  font-size:clamp(.52rem,.68vw,.6rem);
+  text-transform:uppercase;
+  letter-spacing:1.5px;
+  color:var(--muted-2);
+  margin-bottom:3px;
+  display:block;
+}
+.node .v{
+  font-size:clamp(.72rem,1vw,.92rem);
+  font-weight:600;
+  line-height:1.25;
+}
+.node .sub{
+  font-size:clamp(.62rem,.8vw,.74rem);
+  color:var(--muted);
+  margin-top:3px;
+  line-height:1.3;
+  font-weight:400;
+}
+
+.gate-node{
+  width:100%;
+  background:var(--card-2);
+  border:1px dashed var(--border);
+  text-align:center;
+}
+.gate-node .v{font-size:clamp(.78rem,1.05vw,.98rem)}
+
+.branch-row{flex:1 1 auto;display:flex;gap:clamp(8px,1vw,12px);min-height:0;overflow:hidden}
+.branch{
+  flex:1;
+  display:flex;
+  flex-direction:column;
+  gap:clamp(4px,.7vh,9px);
+  min-width:0;
+  border-radius:12px;
+  padding:clamp(6px,1vh,12px);
+  border:1px solid var(--border-soft);
+}
+.branch.falling{background:linear-gradient(180deg, var(--accent-dim), transparent 30%)}
+.branch.rising{background:linear-gradient(180deg, var(--warn-dim), transparent 30%)}
+
+.branch-head{
+  display:flex;align-items:center;gap:8px;
+  padding-bottom:clamp(4px,.6vh,9px);
+  border-bottom:1px solid var(--border-soft);
+}
+.branch-head .tag{
+  font-family:'JetBrains Mono',monospace;
+  font-size:clamp(.6rem,.8vw,.7rem);
+  font-weight:700;
+  letter-spacing:1px;
+  text-transform:uppercase;
+}
+.branch.falling .tag{color:var(--accent)}
+.branch.rising .tag{color:var(--warn)}
+.branch-head .note{font-size:clamp(.58rem,.75vw,.66rem);color:var(--muted)}
+
+.split{flex:1;display:flex;gap:clamp(6px,.8vw,9px);min-height:0;overflow:hidden}
+.leaf{
+  flex:1;
+  display:flex;
+  flex-direction:column;
+  gap:clamp(5px,.6vw,7px);
+  min-width:0;
+  min-height:0;
+}
+.leaf-input{
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:10px;
+  padding:clamp(5px,.9vh,11px);
+}
+.leaf-input .v{font-size:clamp(.68rem,.88vw,.82rem)}
+.leaf-input .sub{font-size:clamp(.58rem,.72vw,.66rem)}
+
+.arrow{
+  display:flex;align-items:center;justify-content:center;
+  color:var(--muted-2);
+  font-size:clamp(.7rem,1vw,.9rem);
+  flex-shrink:0;
+}
+
+.outcome{
+  border-radius:10px;
+  padding:clamp(5px,.9vh,12px);
+  border:1px solid;
+  text-align:left;
+  flex:1;
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+}
+.outcome .oc-tag{
+  font-family:'JetBrains Mono',monospace;
+  font-size:clamp(.6rem,.78vw,.68rem);
+  font-weight:700;
+  letter-spacing:1px;
+  text-transform:uppercase;
+  margin-bottom:2px;
+}
+.outcome .oc-sub{font-size:clamp(.58rem,.74vw,.66rem);color:var(--muted);line-height:1.3}
+
+.outcome.long{background:var(--long-dim);border-color:rgba(52,211,153,.35)}
+.outcome.long .oc-tag{color:var(--long)}
+.outcome.short{background:var(--short-dim);border-color:rgba(251,113,133,.35)}
+.outcome.short .oc-tag{color:var(--short)}
+.outcome.wait{background:var(--wait-dim);border-color:rgba(148,163,184,.3)}
+.outcome.wait .oc-tag{color:var(--wait)}
+
+.mini-note{
+  display:flex;
+  flex:0 0 auto;
+  gap:6px;
+  align-items:flex-start;
+  font-size:clamp(.56rem,.7vw,.64rem);
+  color:var(--muted-2);
+  font-family:'JetBrains Mono',monospace;
+  padding-top:clamp(6px,.7vw,9px);
+  margin-top:clamp(4px,.6vw,8px);
+  border-top:1px dashed var(--border-soft);
+  line-height:1.4;
+}
+
+/* ---------- CALCULATOR PANEL ---------- */
+.calc-panel{
+  flex:1;
+  padding:clamp(8px,1.4vh,24px) clamp(14px,1.8vw,24px);
+  display:flex;
+  flex-direction:column;
+  min-width:0;
+  min-height:0;
+  overflow-y:auto;
+  background:linear-gradient(180deg, rgba(255,255,255,.015), transparent);
+}
+.calc-body{
+  flex:1;
+  display:flex;
+  flex-direction:column;
+  gap:clamp(10px,1.2vw,16px);
+  min-height:0;
+  justify-content:center;
+}
+.field{display:flex;flex-direction:column;gap:6px}
+.field label{
+  font-family:'JetBrains Mono',monospace;
+  font-size:clamp(.58rem,.75vw,.66rem);
+  text-transform:uppercase;
+  letter-spacing:1.5px;
+  color:var(--muted);
+}
+.field select, .field input{
+  width:100%;
+  padding:clamp(9px,1.1vw,13px) clamp(10px,1.2vw,14px);
+  background:var(--card-2);
+  border:1px solid var(--border);
+  border-radius:12px;
+  color:var(--text);
+  font-family:'Inter',sans-serif;
+  font-size:clamp(.78rem,1vw,.95rem);
+  font-weight:500;
+  outline:none;
+  transition:border-color .15s ease;
+}
+.field select:focus, .field input:focus{border-color:var(--accent)}
+.calc-btn{
+  width:100%;
+  padding:clamp(10px,1.3vw,15px);
+  border:none;
+  border-radius:12px;
+  background:var(--accent);
+  color:#04121c;
+  font-weight:700;
+  font-size:clamp(.78rem,1vw,.92rem);
+  cursor:pointer;
+  letter-spacing:.5px;
+  transition:background .15s ease, transform .1s ease;
+}
+.calc-btn:hover{background:#5ecbfa}
+.calc-btn:active{transform:scale(.98)}
+
+.result-card{
+  background:var(--card-2);
+  border:1px solid rgba(56,189,248,.25);
+  border-radius:16px;
+  padding:clamp(14px,1.8vw,22px);
+  text-align:center;
+}
+.result-card .rk{
+  font-family:'JetBrains Mono',monospace;
+  font-size:clamp(.58rem,.75vw,.66rem);
+  text-transform:uppercase;
+  letter-spacing:2px;
+  color:var(--muted);
+}
+.result-card .rv{
+  font-size:clamp(2.2rem,4.2vw,3.6rem);
+  font-weight:800;
+  color:var(--accent);
+  line-height:1.1;
+  font-family:'JetBrains Mono',monospace;
+}
+.result-card .ri{font-size:clamp(.62rem,.8vw,.72rem);color:var(--muted-2);margin-top:2px}
+
+.info-strip{
+  display:flex;
+  justify-content:space-between;
+  gap:10px;
+  background:var(--card);
+  border:1px solid var(--border-soft);
+  border-radius:12px;
+  padding:clamp(9px,1.1vw,13px) clamp(11px,1.3vw,15px);
+}
+.info-strip .k{font-family:'JetBrains Mono',monospace;font-size:clamp(.58rem,.74vw,.65rem);color:var(--muted);text-transform:uppercase;letter-spacing:1px}
+.info-strip .val{font-size:clamp(.72rem,.92vw,.85rem);font-weight:600;color:var(--text);font-family:'JetBrains Mono',monospace}
+
+@media (max-width:880px){
+  .main{flex-direction:column;overflow-y:auto}
+  .tree-panel{border-right:none;border-bottom:1px solid var(--border-soft)}
+  .stage{aspect-ratio:auto;height:auto}
+}
+</style>
+</head>
+<body>
+<div class="stage">
+
+  <div class="topbar">
+    <div class="brand">
+      <h1>RST</h1>
+      <span>Killshot &mdash; Decision Tree</span>
+    </div>
+    <div class="legend">
+      <div class="item"><span class="dot" style="background:var(--accent)"></span>Falling VIX &middot; Trust</div>
+      <div class="item"><span class="dot" style="background:var(--warn)"></span>Rising VIX &middot; Caution</div>
+      <div class="item"><span class="dot" style="background:var(--long)"></span>Long</div>
+      <div class="item"><span class="dot" style="background:var(--short)"></span>Short</div>
+      <div class="item"><span class="dot" style="background:var(--wait)"></span>No Trade</div>
+    </div>
+  </div>
+
+  <div class="main">
+
+    <!-- DECISION TREE -->
+    <div class="tree-panel">
+      <div class="panel-label">VP &middot; VIX &middot; Bookmap &mdash; Three Tool Confluence</div>
+
+      <div class="tree">
+
+        <!-- Gate 1: VP Level -->
+        <div class="row gate">
+          <div class="node gate-node">
+            <span class="k">Step 1 &mdash; Where</span>
+            <div class="v">Is price AT a marked VP level? (POC / VAH / VAL / LVN edge)</div>
+          </div>
+        </div>
+        <div class="arrow">&darr; yes &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; no &rarr; wait for price to reach a level</div>
+
+        <!-- Gate 2: VIX regime -->
+        <div class="row gate">
+          <div class="node gate-node">
+            <span class="k">Step 2 &mdash; Regime</span>
+            <div class="v">VIX vs its 21 EMA (5m) &mdash; slope over last 20&ndash;30min, or first 3 candles post-open</div>
+          </div>
+        </div>
+
+        <!-- Two branches -->
+        <div class="branch-row">
+
+          <!-- FALLING VIX BRANCH -->
+          <div class="branch falling">
+            <div class="branch-head">
+              <span class="tag">Falling VIX</span>
+              <span class="note">below / sloping away from 21 EMA &middot; no panic &middot; trust whatever Bookmap shows</span>
+            </div>
+            <div class="split">
+              <div class="leaf">
+                <div class="leaf-input">
+                  <span class="k">Step 3 &mdash; Whether</span>
+                  <div class="v">Absorption / Exhaustion at the level</div>
+                  <div class="sub">size defends &middot; optional CVD divergence adds conviction</div>
+                </div>
+                <div class="outcome long" id="out-fall-absorb">
+                  <div class="oc-tag">&rarr; Fade the level</div>
+                  <div class="oc-sub">High confidence. Direction = whichever side is defended.</div>
+                </div>
+              </div>
+              <div class="leaf">
+                <div class="leaf-input">
+                  <span class="k">Step 3 &mdash; Whether</span>
+                  <div class="v">Migration &mdash; liquidity pulls away, price pushes through</div>
+                  <div class="sub">no real defense at the level</div>
+                </div>
+                <div class="outcome short" id="out-fall-migrate">
+                  <div class="oc-tag">&rarr; Follow the move</div>
+                  <div class="oc-sub">Calm continuation / gap-and-go. Trusted, not overextended.</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- RISING VIX BRANCH -->
+          <div class="branch rising">
+            <div class="branch-head">
+              <span class="tag">Rising VIX</span>
+              <span class="note">above / sloping away from 21 EMA &middot; real pressure &middot; distrust absorption specifically</span>
+            </div>
+            <div class="split">
+              <div class="leaf">
+                <div class="leaf-input">
+                  <span class="k">Step 3 &mdash; Whether</span>
+                  <div class="v">Migration / Exhaustion &mdash; wall fails, real push through</div>
+                  <div class="sub">conviction move &middot; dealer/hedging flow behind it</div>
+                </div>
+                <div class="outcome short" id="out-rise-migrate">
+                  <div class="oc-tag">&rarr; Follow the breakout</div>
+                  <div class="oc-sub">High confidence continuation through the level.</div>
+                </div>
+              </div>
+              <div class="leaf">
+                <div class="leaf-input">
+                  <span class="k">Step 3 &mdash; Whether</span>
+                  <div class="v">Absorption shown &mdash; but rising VIX makes it suspect</div>
+                  <div class="sub">check CVD: lower-high divergence confirms real exhaustion</div>
+                </div>
+                <div class="outcome wait" id="out-rise-absorb">
+                  <div class="oc-tag">&rarr; CVD confirms? Fade small / else wait</div>
+                  <div class="oc-sub">No divergence = no trade. Absorption alone isn't enough here.</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <div class="mini-note">&#9656; Max 2 trades / session &middot; hard micro-stop &middot; no size-up after a loss &middot; ambiguous read = no trade</div>
+
+      </div>
+    </div>
+
+    <!-- POSITION SIZE CALCULATOR -->
+    <div class="calc-panel">
+      <div class="panel-label">Position Size Calculator</div>
+      <div class="calc-body">
+
+        <div class="field">
+          <label>Instrument</label>
+          <select id="instrument">
+            <option value="MES">MES &mdash; $5 per point</option>
+            <option value="MNQ">MNQ &mdash; $2 per point</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label>Risk Amount ($)</label>
+          <input type="number" id="riskAmount" value="150">
+        </div>
+
+        <div class="field">
+          <label>Stop Loss (points)</label>
+          <input type="number" id="stopLoss" step="0.01" placeholder="e.g. 6.00">
+        </div>
+
+        <button class="calc-btn" onclick="calculatePosition()">Calculate</button>
+
+        <div class="result-card">
+          <div class="rk">Max Contract Size</div>
+          <div class="rv" id="result">0</div>
+          <div class="ri" id="instrumentInfo">MES = $5 per point</div>
+        </div>
+
+        <div class="info-strip">
+          <span class="k">Risk / Contract</span>
+          <span class="val" id="riskPerContract">$0.00</span>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+function calculatePosition(){
+  const risk = parseFloat(document.getElementById('riskAmount').value);
+  const stop = parseFloat(document.getElementById('stopLoss').value);
+  const instrument = document.getElementById('instrument').value;
+  const pointValue = instrument === 'MNQ' ? 2 : 5;
+
+  if(isNaN(risk) || isNaN(stop) || stop <= 0){
+    document.getElementById('result').innerText = '0';
+    return;
+  }
+  const contracts = Math.floor(risk / (stop * pointValue));
+  document.getElementById('result').innerText = contracts;
+  document.getElementById('riskPerContract').innerText = '$' + (stop * pointValue).toFixed(2);
+  document.getElementById('instrumentInfo').innerText = instrument + ' = $' + pointValue + ' per point';
+}
+</script>
+</body>
+</html>
