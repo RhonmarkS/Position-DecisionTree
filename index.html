@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RST — Killshot</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0B0E14;
+    --panel:#121722;
+    --panel-2:#171d2b;
+    --line:#232b3b;
+    --text:#E8EAED;
+    --muted:#7A8494;
+    --amber:#E8A33D;
+    --green:#48B884;
+    --red:#D6555A;
+    --mono:'JetBrains Mono',monospace;
+    --disp:'Space Grotesk',sans-serif;
+    --body:'Inter',sans-serif;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html,body{height:100%; overflow:hidden;}
+  body{
+    background:radial-gradient(ellipse at top, #0d121c 0%, var(--bg) 70%);
+    color:var(--text);
+    font-family:var(--body);
+    padding:10px 14px;
+    display:flex; flex-direction:column;
+  }
+
+  header{
+    display:flex; align-items:center; gap:12px; margin-bottom:8px; flex:none;
+  }
+  .brand{font-family:var(--mono); font-size:11px; letter-spacing:0.2em; color:var(--amber); font-weight:600;}
+  h1{font-family:var(--disp); font-weight:700; font-size:16px; letter-spacing:-0.01em;}
+  .sub{color:var(--muted); font-size:10px; font-family:var(--mono); letter-spacing:0.03em;}
+  .clock{margin-left:auto; font-family:var(--mono); font-size:11px; color:var(--muted);}
+  .reset{
+    background:none; border:1px solid var(--line); color:var(--muted);
+    font-family:var(--mono); font-size:9px; letter-spacing:0.06em;
+    padding:4px 10px; border-radius:12px; cursor:pointer;
+  }
+  .reset:hover{border-color:var(--red); color:var(--red);}
+
+  main{
+    display:grid; grid-template-columns:1.1fr 1.6fr 0.9fr;
+    gap:10px; flex:1; min-height:0;
+  }
+  .col{display:flex; flex-direction:column; gap:8px; min-height:0;}
+
+  .panel{
+    background:var(--panel); border:1px solid var(--line); border-radius:8px;
+    padding:8px 10px; flex:1; display:flex; flex-direction:column; min-height:0;
+  }
+  .phead{
+    font-family:var(--mono); font-size:9px; letter-spacing:0.1em; color:var(--muted);
+    display:flex; justify-content:space-between; margin-bottom:6px;
+  }
+  .phead b{color:var(--amber); font-weight:600;}
+
+  .grid2{display:grid; grid-template-columns:1fr 1fr; gap:5px; flex:1;}
+  .lvl{background:var(--panel-2); border:1px solid var(--line); border-radius:6px; padding:5px 7px; display:flex; flex-direction:column; justify-content:center;}
+  .lvl label{font-family:var(--mono); font-size:8px; color:var(--muted); letter-spacing:0.06em;}
+  .lvl input{
+    background:transparent; border:none; color:var(--text); font-family:var(--mono);
+    font-size:12px; font-weight:600; width:100%; outline:none; padding-top:1px;
+  }
+  .lvl input::placeholder{color:#3a4257;}
+  .lvl.wide{grid-column:1/3;}
+
+  .item{
+    display:flex; align-items:flex-start; gap:8px;
+    background:var(--panel-2); border:1px solid var(--line); border-radius:6px;
+    padding:6px 8px; cursor:pointer; transition:border-color .15s, background .15s;
+    flex:1;
+  }
+  .item.checked{border-color:var(--green); background:#152520;}
+  .box{
+    width:14px; height:14px; border-radius:4px; border:1.5px solid var(--muted);
+    flex:none; margin-top:1px; display:flex; align-items:center; justify-content:center;
+    transition:border-color .15s, background .15s;
+  }
+  .item.checked .box{border-color:var(--green); background:var(--green);}
+  .box svg{width:9px; height:9px; opacity:0; transition:opacity .15s;}
+  .item.checked .box svg{opacity:1;}
+  .itxt .t{font-size:11px; font-weight:500; line-height:1.25;}
+  .itxt .d{font-size:9px; color:var(--muted); margin-top:1px; line-height:1.25;}
+
+  .gaterow{display:flex; gap:6px; flex:1; min-height:0;}
+
+  .rail{display:flex; gap:6px; margin-bottom:4px;}
+  .node{
+    background:var(--panel); border:1px solid var(--line); border-radius:8px;
+    padding:6px 8px; text-align:center; flex:1;
+  }
+  .node .tag{font-family:var(--mono); font-size:7.5px; letter-spacing:0.1em; color:var(--muted);}
+  .light{width:8px; height:8px; border-radius:50%; margin:4px auto 0; background:#3a4152; transition:background .25s, box-shadow .25s;}
+  .light.go{background:var(--green); box-shadow:0 0 8px rgba(72,184,132,.6);}
+
+  .verdict{
+    flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    text-align:center; padding:10px; border-radius:8px;
+    border:1px solid var(--line); background:var(--panel);
+  }
+  .verdict .vtxt{font-family:var(--disp); font-weight:700; font-size:15px; letter-spacing:0.01em;}
+  .verdict.no .vtxt{color:var(--muted);}
+  .verdict.go .vtxt{color:var(--green);}
+  .verdict .vsub{font-family:var(--mono); font-size:9px; color:var(--muted); margin-top:4px; line-height:1.4;}
+</style>
+</head>
+<body>
+
+  <header>
+    <div class="brand">RST</div>
+    <h1>Killshot</h1>
+    <div class="sub">WHERE → WHETHER</div>
+    <div class="clock" id="clock">--:--:--</div>
+    <button class="reset" id="resetBtn">RESET</button>
+  </header>
+
+  <main>
+    <div class="col">
+      <div class="panel">
+        <div class="phead"><span><b>01</b> LEVELS</span><span>PRIOR DAY RTH</span></div>
+        <div class="grid2">
+          <div class="lvl"><label>POC</label><input type="text" placeholder="—"></div>
+          <div class="lvl"><label>VAH</label><input type="text" placeholder="—"></div>
+          <div class="lvl"><label>VAL</label><input type="text" placeholder="—"></div>
+          <div class="lvl"><label>LVN edge</label><input type="text" placeholder="—"></div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="phead"><span>CONTEXT</span><span>WEEKLY · NOT A GATE</span></div>
+        <div class="grid2">
+          <div class="lvl"><label>Wk POC</label><input type="text" placeholder="—"></div>
+          <div class="lvl"><label>Wk VAH</label><input type="text" placeholder="—"></div>
+          <div class="lvl"><label>Wk VAL</label><input type="text" placeholder="—"></div>
+          <div class="lvl wide"><label>Where's price sitting?</label><input type="text" placeholder="e.g. inside value"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col">
+      <div class="panel" style="flex:0.5;">
+        <div class="phead"><span><b>02</b> WHERE — VOLUME PROFILE</span><span>GATE 1</span></div>
+        <div class="gaterow">
+          <div class="item" data-gate="where">
+            <div class="box"><svg viewBox="0 0 12 12" fill="none"><path d="M2 6l3 3 5-6" stroke="#0B0E14" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+            <div class="itxt">
+              <div class="t">Price at a structural level</div>
+              <div class="d">POC / VAH / VAL / LVN edge — not open air.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="phead"><span><b>03</b> WHETHER — BOOKMAP + CVD</span><span>GATE 2</span></div>
+        <div class="gaterow">
+          <div class="item" data-gate="whether">
+            <div class="box"><svg viewBox="0 0 12 12" fill="none"><path d="M2 6l3 3 5-6" stroke="#0B0E14" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+            <div class="itxt">
+              <div class="t">Order flow confirms</div>
+              <div class="d">Absorption / exhaustion visible on tape.</div>
+            </div>
+          </div>
+          <div class="item" data-gate="whether">
+            <div class="box"><svg viewBox="0 0 12 12" fill="none"><path d="M2 6l3 3 5-6" stroke="#0B0E14" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+            <div class="itxt">
+              <div class="t">CVD agrees / diverges correctly</div>
+              <div class="d">Delta confirms or diverges into the level.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col">
+      <div class="rail">
+        <div class="node">
+          <div class="tag">WHERE</div>
+          <div class="light" id="light-where"></div>
+        </div>
+        <div class="node">
+          <div class="tag">WHETHER</div>
+          <div class="light" id="light-whether"></div>
+        </div>
+      </div>
+      <div class="verdict no" id="verdict">
+        <div class="vtxt" id="verdict-text">NO TRADE</div>
+        <div class="vsub" id="verdict-sub">Both gates must confirm</div>
+      </div>
+    </div>
+  </main>
+
+<script>
+  function tick(){
+    const d = new Date();
+    document.getElementById('clock').textContent = d.toLocaleTimeString('en-US',{hour12:false});
+  }
+  tick(); setInterval(tick,1000);
+
+  const items = document.querySelectorAll('.item');
+  const lightWhere = document.getElementById('light-where');
+  const lightWhether = document.getElementById('light-whether');
+  const verdict = document.getElementById('verdict');
+  const verdictText = document.getElementById('verdict-text');
+  const verdictSub = document.getElementById('verdict-sub');
+
+  function evaluate(){
+    const whereItems = document.querySelectorAll('.item[data-gate="where"]');
+    const whetherItems = document.querySelectorAll('.item[data-gate="whether"]');
+    const whereGo = Array.from(whereItems).every(i => i.classList.contains('checked'));
+    const whetherGo = Array.from(whetherItems).every(i => i.classList.contains('checked'));
+
+    lightWhere.classList.toggle('go', whereGo);
+    lightWhether.classList.toggle('go', whetherGo);
+
+    if(whereGo && whetherGo){
+      verdict.classList.remove('no'); verdict.classList.add('go');
+      verdictText.textContent = 'TAKE IT';
+      verdictSub.textContent = '2:1 R:R · $150 / $300';
+    } else {
+      verdict.classList.remove('go'); verdict.classList.add('no');
+      verdictText.textContent = 'NO TRADE';
+      verdictSub.textContent = 'Both gates must confirm';
+    }
+  }
+
+  items.forEach(item=>{
+    item.addEventListener('click', ()=>{
+      item.classList.toggle('checked');
+      evaluate();
+    });
+  });
+
+  document.getElementById('resetBtn').addEventListener('click', ()=>{
+    items.forEach(i=>i.classList.remove('checked'));
+    document.querySelectorAll('.lvl input').forEach(i=>i.value='');
+    evaluate();
+  });
+</script>
+</body>
+</html>
